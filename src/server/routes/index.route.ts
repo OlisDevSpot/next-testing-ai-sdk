@@ -1,6 +1,8 @@
+import type { UIMessage } from "ai";
+
 import { openai } from "@ai-sdk/openai";
 import { zValidator } from "@hono/zod-validator"
-import { generateText, streamText } from "ai"
+import { convertToModelMessages, generateText, streamText } from "ai"
 import { stream } from "hono/streaming"
 import z from "zod/v4"
 
@@ -40,6 +42,17 @@ const indexRoute = createRouter()
       ],
     })
     return c.json({ question, answer })
+  })
+  .post("/chat", async (c) => {
+    const { messages }: { messages: UIMessage[] } = await c.req.json()
+    console.dir({ messages }, { depth: null })
+    const result = streamText({
+      model,
+      system: "You are a helpful assistant.",
+      messages: convertToModelMessages(messages),
+    })
+
+    return result.toUIMessageStreamResponse();
   })
 
 export default indexRoute
